@@ -87,7 +87,17 @@ def main():
             indent=2)+'\n')
     if progress['step']<request['expected_min_step']: raise ValueError('Checkpoint rollback')
     save=lambda:save_checkpoint(args.state,model,optimizer,scheduler,progress,metadata)
-    if progress['active_session'] is None and should_stop(progress,CONFIG['patience']):
+    resume_checkpoint = request.get('resume_quality_stop_checkpoint_sha256')
+    already_completed = request['session_id'] in progress['completed_sessions']
+    if resume_checkpoint and progress['active_session'] is None and not already_completed:
+        if (not restored or not progress['stopped'] or progress['epoch'] >= CONFIG['max_epochs'] or
+                progress['stalled'] < CONFIG['patience'] or
+                progress['step'] != request['expected_min_step'] or sha(args.state) != resume_checkpoint):
+            raise ValueError('Resume requires the exact requested v86 quality-stop checkpoint')
+        # Reopen only this session. Keep patience history and reapply the quality gate at completion.
+        progress['stopped'] = False
+    elif (progress['active_session'] is None and not (resume_checkpoint and already_completed)
+          and should_stop(progress,CONFIG['patience'])):
         progress['stopped']=True
         if progress.get('last_report'):
             progress['last_report']=dict(progress['last_report'],stopped=True,
@@ -136,6 +146,8 @@ def main():
         accepted_for_production=False,customer_mail_used=False,
         retired_tests_used_as_training=True,new_independent_test_performed=False,
         development=None,stopped=False)
+    if resume_checkpoint:
+        report['resume_quality_stop_checkpoint_sha256'] = resume_checkpoint
     if done:
         metrics=development(model,tokenizer,select,text_tokenizer,
                             score_cache=args.state.parent/'select-scores.npz');report['development']=metrics
