@@ -1,0 +1,11 @@
+{
+  "campaign": "v86-en-month-20261118",
+  "start_date": "2026-11-18",
+  "end_date": "2026-12-17",
+  "session_id": "2026-11-30",
+  "budget_rows": 8000,
+  "budget_steps": 500,
+  "expected_min_step": 49500,
+  "stage": "train",
+  "resume_quality_stop_checkpoint_sha256": "2fc6179151d301c4d519e53124102b7fb0cae7dea995231ef1bfa5a8756563b1"
+}
